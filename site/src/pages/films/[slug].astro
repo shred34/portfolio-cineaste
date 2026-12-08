@@ -38,7 +38,6 @@ const PLAYER_SIZES = '(max-width: 1728px) 86vw, 1488px'
               sizes={PLAYER_SIZES}
               alt=""
               fetchpriority="high"
-              decoding="sync"
             />
           )}
           <span class="player__label">
@@ -58,7 +57,6 @@ const PLAYER_SIZES = '(max-width: 1728px) 86vw, 1488px'
               sizes={PLAYER_SIZES}
               alt=""
               fetchpriority="high"
-              decoding="sync"
             />
           )}
           <span class="player__label"><span class="ul">Voir le film</span> <svg class="arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8V6.5" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="square" /></svg></span>
@@ -145,7 +143,9 @@ const PLAYER_SIZES = '(max-width: 1728px) 86vw, 1488px'
             </button>
           </>
         )}
-        <button type="button" class="lightbox__close" aria-label="Fermer">Fermer</button>
+        <button type="button" class="lightbox__close" aria-label="Fermer">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l16 16M18 2L2 18" fill="none" stroke="currentColor" stroke-width="1.2" /></svg>
+        </button>
         <span class="lightbox__count"></span>
       </div>
     )}

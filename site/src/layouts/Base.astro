@@ -10,7 +10,7 @@ interface Props {
   settings: Settings
   /** image de partage propre à la page (ex. l'image d'un film) */
   image?: string
-  /** titre du film affiché après « Work / » dans le menu (pages de film) */
+  /** titre du film affiché après « Julien Monges / » dans le menu (pages de film) */
   current?: string
 }
 const {title, description, active, settings, image, current} = Astro.props
@@ -61,19 +61,20 @@ const icon180 = iconUrl(settings.favicon, 180)
   <body>
     <div class="page">
       <header class="header wrap" transition:animate="none">
-        <a href={href('/bio')} class:list={['lnk', {'is-active': active === 'bio'}]}>{name}</a>
+        <!-- à gauche : le nom (= les projets), suivi du film en cours sur une page de film -->
+        <div class="brand">
+          <a href={href('/')} data-text={name} class:list={['lnk', {'is-active': active === 'work'}]}>{name}</a>
+          {current && (
+            <span class="crumb" aria-current="page">
+              <span class="crumb__sep" aria-hidden="true">/</span>
+              <span class="crumb__title">{current}</span>
+            </span>
+          )}
+        </div>
         <nav class="nav" aria-label="Navigation principale">
           <div class="nav__in">
-            <span class="nav__work">
-              <a href={href('/')} class:list={['lnk', {'is-active': active === 'work'}]}>Work</a>
-              {current && (
-                <span class="crumb" aria-current="page">
-                  <span class="crumb__sep" aria-hidden="true">/</span>
-                  <span class="crumb__title">{current}</span>
-                </span>
-              )}
-            </span>
-            <a href={href('/contact')} class:list={['lnk', {'is-active': active === 'contact'}]}>Contact</a>
+            <a href={href('/bio')} data-text="About" class:list={['lnk', {'is-active': active === 'bio'}]}>About</a>
+            <a href={href('/contact')} data-text="Contact" class:list={['lnk', {'is-active': active === 'contact'}]}>Contact</a>
           </div>
         </nav>
       </header>
@@ -126,25 +127,27 @@ const icon180 = iconUrl(settings.favicon, 180)
     {passive: true},
   )
 
-  // Menu de droite, quand on change de page : « / titre du film » se déplie (ou se replie)
-  // en douceur ; le rectangle blanc s'allonge vers la gauche et « Work » se déplace avec lui.
+  // Menu de gauche, quand on change de page : « / titre du film » se déplie (ou se replie)
+  // en douceur après « Julien Monges » ; le rectangle blanc s'allonge vers la droite.
   const EASE = 'cubic-bezier(0.45, 0, 0.15, 1)' // démarrage doux, arrivée douce
   const DURATION = 550
-  let before: {crumbW: number; title: string; workBold: boolean; wasHidden: boolean} | undefined
+  let before: {crumbW: number; brandW: number; title: string; workBold: boolean; wasHidden: boolean} | undefined
 
   let transitionDone: Promise<unknown> = Promise.resolve()
   document.addEventListener('astro:before-swap', (e: any) => {
     // fin du fondu entre les deux pages
     transitionDone = e.viewTransition?.finished?.catch(() => {}) ?? Promise.resolve()
-    const crumb = document.querySelector<HTMLElement>('.nav .crumb')
+    const crumb = document.querySelector<HTMLElement>('.brand .crumb')
     const wasHidden = !!document.querySelector('.header.is-hidden')
     before = wasHidden
-      ? // menu caché (on avait scrollé) : il revient avec « Work » seul et rejoue l'animation en entier
-        {crumbW: 0, title: '', workBold: true, wasHidden: true}
+      ? // menu caché (on avait scrollé) : il revient avec le nom seul et rejoue l'animation en entier
+        {crumbW: 0, brandW: 0, title: '', workBold: true, wasHidden: true}
       : {
           crumbW: crumb ? crumb.getBoundingClientRect().width : 0,
+          // largeur totale du rectangle de gauche : le nouveau doit partir exactement de là
+          brandW: document.querySelector('.brand')?.getBoundingClientRect().width || 0,
           title: crumb?.querySelector('.crumb__title')?.textContent || '',
-          workBold: !!document.querySelector('.nav__work > .lnk.is-active'),
+          workBold: !!document.querySelector('.brand > .lnk.is-active'),
           wasHidden: false,
         }
   })
@@ -170,7 +173,7 @@ const icon180 = iconUrl(settings.favicon, 180)
   document.addEventListener('astro:after-swap', () => {
     const old = before
     before = undefined
-    const work = document.querySelector<HTMLElement>('.nav__work > .lnk')
+    const work = document.querySelector<HTMLElement>('.brand > .lnk')
     if (!old || !work || matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     // le menu était caché : il réapparaît en fondu, puis l'animation se joue
@@ -181,9 +184,9 @@ const icon180 = iconUrl(settings.favicon, 180)
       }
     }
 
-    // (le passage gras ↔ normal de « Work » est instantané, comme pour Contact)
+    // (le passage gras ↔ normal du nom est instantané, comme pour About et Contact)
 
-    const crumb = document.querySelector<HTMLElement>('.nav .crumb')
+    const crumb = document.querySelector<HTMLElement>('.brand .crumb')
     const unfold = (el: HTMLElement, from: number, to: number, fadeIn: boolean, fadeOut: boolean) => {
       el.classList.add('is-moving')
       const anim = el.animate(
@@ -199,7 +202,11 @@ const icon180 = iconUrl(settings.favicon, 180)
     if (crumb) {
       // vers un film : se déplie depuis rien, ou s'ajuste d'un titre à l'autre
       const to = crumb.getBoundingClientRect().width
-      const anim = unfold(crumb, old.crumbW, to, old.crumbW === 0, false)
+      // le nom peut changer de largeur (gras ↔ normal) : on compense pour que le rectangle
+      // reparte pile de la taille qu'il avait avant le changement de page
+      const brandW = crumb.parentElement!.getBoundingClientRect().width
+      const from = old.wasHidden ? 0 : Math.max(0, old.brandW - (brandW - to))
+      const anim = unfold(crumb, from, to, old.crumbW === 0, false)
       const done = () => crumb.classList.remove('is-moving')
       anim.onfinish = done
       anim.oncancel = done
@@ -210,10 +217,12 @@ const icon180 = iconUrl(settings.favicon, 180)
     } else if (old.crumbW > 0) {
       // retour à l'accueil : l'ancien titre se replie puis disparaît
       const ghost = document.createElement('span')
-      ghost.className = 'crumb is-moving'
+      ghost.className = 'crumb crumb--ghost is-moving'
       ghost.setAttribute('aria-hidden', 'true')
       ghost.innerHTML = '<span class="crumb__sep">/</span><span class="crumb__title"></span>'
       ghost.querySelector('.crumb__title')!.textContent = old.title
+      // il repart de sa largeur complète : le titre reste entier dans le rectangle,
+      // même si le nom vient de passer en gras (un peu plus large)
       work.parentElement!.appendChild(ghost)
       const anim = unfold(ghost, old.crumbW, 0, false, true)
       anim.onfinish = () => ghost.remove()

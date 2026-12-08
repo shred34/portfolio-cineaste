@@ -209,7 +209,7 @@ label[for] {
 
 /* ——— En-tête ———
    Fixe en haut de l'écran. Deux rectangles blancs aux coins arrondis, juste autour
-   du texte : un derrière « Julien Monges », un derrière « Work  Contact ».
+   du texte : un derrière « Julien Monges » (+ le film en cours), un derrière « About  Contact ».
    Il disparaît en fondu quand on descend et revient en fondu dès qu'on remonte. */
 .header {
   --h-top: clamp(22px, 3vw, 52px);
@@ -230,18 +230,8 @@ label[for] {
   transition: opacity 0.35s ease, visibility 0s linear 0s;
 }
 
-/* rectangles blancs à coins arrondis : un derrière le nom, un derrière Work + Contact */
-.header > .lnk::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: 10px;
-  background: var(--white);
-  box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.45);
-  pointer-events: none;
-}
-
+/* rectangles blancs à coins arrondis : un derrière le nom (+ film en cours), un derrière About + Contact */
+.brand::before,
 .nav::before {
   content: '';
   position: absolute;
@@ -273,12 +263,37 @@ label[for] {
   white-space: nowrap;
 }
 
-.nav__work {
+/* les liens du menu gardent toujours la largeur de leur version en gras :
+   le rectangle blanc ne change pas de taille quand un mot passe en gras */
+.header .lnk[data-text] {
   display: inline-flex;
-  align-items: baseline;
+  flex-direction: column;
 }
 
-/* « / MISOL-HA » : le film en cours, en gras */
+.header .lnk[data-text]::before {
+  content: attr(data-text);
+  order: 1;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 550;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* sur une page de film, « / titre » suit directement le nom (pas de réserve de largeur) */
+.brand:has(.crumb:not(.crumb--ghost)) .lnk[data-text]::before {
+  display: none;
+}
+
+.brand {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+/* « Julien Monges / MISOL-HA » : le film en cours, en gras */
 .crumb {
   display: inline-flex;
   align-items: baseline;
@@ -302,7 +317,7 @@ label[for] {
 }
 
 .crumb__sep {
-  margin-left: 0.4em; /* espace après « Work » (à l'intérieur, pour que le repli aille jusqu'à zéro) */
+  margin-left: 0.4em; /* espace après le nom (à l'intérieur, pour que le repli aille jusqu'à zéro) */
 }
 
 .crumb__title {
@@ -738,12 +753,19 @@ html.no-scroll .header {
   position: absolute;
   top: var(--h-top, clamp(22px, 3vw, 52px));
   right: var(--m);
-  padding: 4px 0;
+  padding: 10px;
+  margin: -10px; /* zone de clic plus grande que la croix */
   border: 0;
   background: none;
   color: #fff;
-  font: inherit;
-  font-size: var(--fs-nav);
+  opacity: 0.85;
+  transition: opacity 0.2s ease;
+}
+
+.lightbox__close svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 
 .lightbox__count {
