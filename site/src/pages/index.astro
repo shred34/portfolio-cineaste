@@ -7,15 +7,8 @@ const [films, settings] = await Promise.all([getFilms(), getSettings()])
 const R = 16 / 9 // format des vignettes
 ---
 <Base active="work" settings={settings}>
-  <div class="wrap home" data-view="apercu">
-    <div class="toolbar">
-      <div class="toolbar__views" role="tablist">
-        <button type="button" class="lnk is-active" data-set-view="apercu" role="tab">Aperçu</button>
-        <button type="button" class="lnk" data-set-view="index" role="tab">Index</button>
-      </div>
-    </div>
-
-    <section class="view-apercu" aria-label="Aperçu des films">
+  <div class="wrap home">
+    <section class="films" aria-label="Films">
       <div class="grid">
         {films.map((f, i) => (
           <a class="card" href={href(`/films/${f.slug}`)}>
@@ -41,42 +34,8 @@ const R = 16 / 9 // format des vignettes
       </div>
     </section>
 
-    <section class="view-index" aria-label="Index des films">
-      <ul class="list">
-        {films.map((f) => (
-          <li>
-            <a class="row" href={href(`/films/${f.slug}`)}>
-              <span class="row__title">
-                <span class="lnk">{f.title}</span>
-                {f.year && <span class="row__year">{f.year}</span>}
-              </span>
-              <span class="row__meta">{filmMeta(f, false)}</span>
-              {f.coverImage && (
-                <img class="row__thumb" src={imageUrl(f.coverImage, 240, Math.round(240 / R))} alt="" loading="lazy" />
-              )}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-
     {films.length === 0 && (
       <p class="grey">Aucun film pour l’instant. Ajoute un film dans Sanity.</p>
     )}
   </div>
 </Base>
-
-<script>
-  // Aperçu / Index (instantané, mémorisé dans l'adresse avec #index)
-  const home = document.querySelector<HTMLElement>('.home')
-  if (home) {
-    const buttons = home.querySelectorAll<HTMLButtonElement>('[data-set-view]')
-    const setView = (view: string, push = true) => {
-      home.dataset.view = view
-      buttons.forEach((b) => b.classList.toggle('is-active', b.dataset.setView === view))
-      if (push) history.replaceState(null, '', view === 'index' ? '#index' : location.pathname)
-    }
-    buttons.forEach((b) => b.addEventListener('click', () => setView(b.dataset.setView!)))
-    if (location.hash === '#index') setView('index', false)
-  }
-</script>
