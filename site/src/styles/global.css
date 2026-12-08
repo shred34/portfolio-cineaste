@@ -764,6 +764,20 @@ label[for] {
   overflow-wrap: anywhere;
 }
 
+/* ——— Téléphone : sur toutes les pages, le contenu commence à la même distance
+   sous le header (comme la photo de la bio) ——— */
+@media (max-width: 640px) {
+  .films,
+  .film__head {
+    margin-top: 48px;
+  }
+  .contact {
+    justify-content: flex-start;
+    padding-top: 0;
+    margin-top: 48px;
+  }
+}
+
 /* ——— Thème bleu (essai) ———
    Pour revenir au fond blanc : supprimer tout ce bloc. */
 :root {
