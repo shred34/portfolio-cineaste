@@ -73,11 +73,7 @@ const FILMS_QUERY = `*[_type == "film" && defined(slug.current)]
 const SETTINGS_QUERY = `*[_id == "siteSettings"][0]{
   name, description, location, coordinates, bio, portrait, bioInfos,
   "cvUrl": cv.asset->url, email, phone, instagramHandle, instagramUrl,
-  "favicon": coalesce(
-    favicon,
-    *[_type == "film" && title match "SK8*"][0].coverImage,
-    *[_type == "film"] | order(coalesce(position, 9999) asc)[0].coverImage
-  ),
+  favicon,
   "shareImage": coalesce(
     shareImage,
     *[_type == "film"] | order(coalesce(position, 9999) asc)[0].coverImage
@@ -118,12 +114,15 @@ export function imageUrl(img: SanityImage | undefined, w: number, h?: number): s
   return b.url()
 }
 
+/** Icône d'onglet par défaut (si aucune n'est choisie dans Sanity) :
+ *  la silhouette de profil tirée de l'image de SK8, recadrée en carré, sans texte. */
+const DEFAULT_FAVICON = 'image-37213cfbe34ab34d6f0af96d1f6eaf1cd2d45141-1920x1080-png'
+
 /** Icône carrée en PNG (favicon), recadrée selon le point focal choisi dans Sanity. */
-export function iconUrl(img: SanityImage | undefined, size: number): string | undefined {
-  if (!img) return undefined
-  if (img.mockUrl) return img.mockUrl
-  if (!img.asset) return undefined
-  return builder.image(img).width(size).height(size).fit('crop').format('png').url()
+export function iconUrl(img: SanityImage | undefined, size: number): string {
+  if (img?.mockUrl) return img.mockUrl
+  if (img?.asset) return builder.image(img).width(size).height(size).fit('crop').format('png').url()
+  return builder.image(DEFAULT_FAVICON).rect(460, 30, 480, 480).width(size).height(size).format('png').url()
 }
 
 /** srcset pour images responsives, avec un ratio largeur/hauteur fixe. */

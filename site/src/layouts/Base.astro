@@ -24,7 +24,8 @@ const shareImage = image || imageUrl(settings.shareImage, 1200, 630)
 const pageUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined
 const absolute = (u?: string) => (u && Astro.site && u.startsWith('/') ? new URL(u, Astro.site).href : u)
 
-// Icône d'onglet : image carrée choisie dans Sanity (sinon l'icône par défaut)
+// Icône d'onglet de tout le site : image choisie dans Sanity (Réglages du site),
+// sinon la silhouette tirée de SK8
 const icon32 = iconUrl(settings.favicon, 64)
 const icon180 = iconUrl(settings.favicon, 180)
 ---
@@ -51,14 +52,8 @@ const icon180 = iconUrl(settings.favicon, 180)
     <meta name="twitter:description" content={desc} />
     {shareImage && <meta name="twitter:image" content={absolute(shareImage)} />}
 
-    {icon32 ? (
-      <>
-        <link rel="icon" type="image/png" sizes="64x64" href={icon32} />
-        <link rel="apple-touch-icon" sizes="180x180" href={icon180} />
-      </>
-    ) : (
-      <link rel="icon" href={href('/favicon.svg')} type="image/svg+xml" />
-    )}
+    <link rel="icon" type="image/png" sizes="64x64" href={icon32} />
+    <link rel="apple-touch-icon" sizes="180x180" href={icon180} />
 
     <!-- navigation fluide : pas de rechargement entre les pages -->
     <ClientRouter fallback="swap" />

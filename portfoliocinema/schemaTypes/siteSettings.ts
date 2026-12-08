@@ -37,7 +37,7 @@ export default defineType({
       name: 'favicon',
       title: 'Icône d’onglet (favicon)',
       description:
-        'Image affichée dans l’onglet du navigateur. Elle est recadrée en carré : clique sur l’image puis sur le crayon pour choisir la zone. Si vide, on prend l’image du film SK8.',
+        'Petite image affichée dans l’onglet du navigateur, sur tout le site. Elle est recadrée en carré : clique sur l’image puis sur le crayon pour choisir la zone. Une image simple, sans texte, rend mieux en tout petit. Si vide : la silhouette de profil tirée de SK8.',
       type: 'image',
       group: 'general',
       options: {hotspot: true},
