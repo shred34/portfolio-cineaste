@@ -33,6 +33,24 @@ export default defineType({
       group: 'general',
       initialValue: '46.2044° N, 6.1432° E',
     }),
+    defineField({
+      name: 'favicon',
+      title: 'Icône d’onglet (favicon)',
+      description:
+        'Image affichée dans l’onglet du navigateur. Elle est recadrée en carré : clique sur l’image puis sur le crayon pour choisir la zone. Si vide, on prend l’image du film SK8.',
+      type: 'image',
+      group: 'general',
+      options: {hotspot: true},
+    }),
+    defineField({
+      name: 'shareImage',
+      title: 'Image de partage',
+      description:
+        'Image affichée quand on envoie le lien du site (WhatsApp, Instagram, Messages…). Format paysage. Si vide, on prend l’image du premier film. Chaque page de film utilise automatiquement sa propre image.',
+      type: 'image',
+      group: 'general',
+      options: {hotspot: true},
+    }),
 
     // ——— Bio ———
     defineField({name: 'portrait', title: 'Portrait', type: 'image', group: 'bio', options: {hotspot: true}}),

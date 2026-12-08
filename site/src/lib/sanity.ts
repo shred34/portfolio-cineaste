@@ -55,6 +55,10 @@ export type Settings = {
   phone?: string
   instagramHandle?: string
   instagramUrl?: string
+  /** icône d'onglet (si vide : image du film SK8, sinon du premier film) */
+  favicon?: SanityImage
+  /** image de partage (si vide : image du premier film) */
+  shareImage?: SanityImage
 }
 
 const FILM_FIELDS = `
@@ -68,7 +72,16 @@ const FILMS_QUERY = `*[_type == "film" && defined(slug.current)]
 
 const SETTINGS_QUERY = `*[_id == "siteSettings"][0]{
   name, description, location, coordinates, bio, portrait, bioInfos,
-  "cvUrl": cv.asset->url, email, phone, instagramHandle, instagramUrl
+  "cvUrl": cv.asset->url, email, phone, instagramHandle, instagramUrl,
+  "favicon": coalesce(
+    favicon,
+    *[_type == "film" && title match "SK8*"][0].coverImage,
+    *[_type == "film"] | order(coalesce(position, 9999) asc)[0].coverImage
+  ),
+  "shareImage": coalesce(
+    shareImage,
+    *[_type == "film"] | order(coalesce(position, 9999) asc)[0].coverImage
+  )
 }`
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -103,6 +116,14 @@ export function imageUrl(img: SanityImage | undefined, w: number, h?: number): s
   let b = builder.image(img).width(w).auto('format').quality(82)
   if (h) b = b.height(h).fit('crop')
   return b.url()
+}
+
+/** Icône carrée en PNG (favicon), recadrée selon le point focal choisi dans Sanity. */
+export function iconUrl(img: SanityImage | undefined, size: number): string | undefined {
+  if (!img) return undefined
+  if (img.mockUrl) return img.mockUrl
+  if (!img.asset) return undefined
+  return builder.image(img).width(size).height(size).fit('crop').format('png').url()
 }
 
 /** srcset pour images responsives, avec un ratio largeur/hauteur fixe. */

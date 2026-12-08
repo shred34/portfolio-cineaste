@@ -1,19 +1,32 @@
 ---
+import {ClientRouter} from 'astro:transitions'
 import '../styles/global.css'
-import {href, type Settings} from '../lib/sanity'
+import {href, imageUrl, iconUrl, type Settings} from '../lib/sanity'
 
 interface Props {
   title?: string
   description?: string
   active?: 'work' | 'contact' | 'bio'
   settings: Settings
+  /** image de partage propre à la page (ex. l'image d'un film) */
   image?: string
+  /** titre du film affiché après « Work / » dans le menu (pages de film) */
+  current?: string
 }
-const {title, description, active, settings, image} = Astro.props
+const {title, description, active, settings, image, current} = Astro.props
 const name = settings.name || 'Julien Monges'
 const pageTitle = title ? `${title} — ${name}` : name
 const desc = description || settings.description || `${name}, monteur et réalisateur.`
 const year = new Date().getFullYear()
+
+// Aperçu de partage (WhatsApp, Instagram, Messages…)
+const shareImage = image || imageUrl(settings.shareImage, 1200, 630)
+const pageUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined
+const absolute = (u?: string) => (u && Astro.site && u.startsWith('/') ? new URL(u, Astro.site).href : u)
+
+// Icône d'onglet : image carrée choisie dans Sanity (sinon l'icône par défaut)
+const icon32 = iconUrl(settings.favicon, 64)
+const icon180 = iconUrl(settings.favicon, 180)
 ---
 <!doctype html>
 <html lang="fr">
@@ -22,29 +35,201 @@ const year = new Date().getFullYear()
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={desc} />
+    {pageUrl && <link rel="canonical" href={pageUrl} />}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={name} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={desc} />
-    {image && <meta property="og:image" content={image} />}
-    <link rel="icon" href={href('/favicon.svg')} type="image/svg+xml" />
+    <meta property="og:locale" content="fr_CH" />
+    {pageUrl && <meta property="og:url" content={pageUrl} />}
+    {shareImage && <meta property="og:image" content={absolute(shareImage)} />}
+    {shareImage && <meta property="og:image:width" content="1200" />}
+    {shareImage && <meta property="og:image:height" content="630" />}
+    <meta name="twitter:card" content={shareImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={desc} />
+    {shareImage && <meta name="twitter:image" content={absolute(shareImage)} />}
+
+    {icon32 ? (
+      <>
+        <link rel="icon" type="image/png" sizes="64x64" href={icon32} />
+        <link rel="apple-touch-icon" sizes="180x180" href={icon180} />
+      </>
+    ) : (
+      <link rel="icon" href={href('/favicon.svg')} type="image/svg+xml" />
+    )}
+
+    <!-- navigation fluide : pas de rechargement entre les pages -->
+    <ClientRouter fallback="swap" />
   </head>
   <body>
     <div class="page">
-      <header class="header wrap">
+      <header class="header wrap" transition:animate="none">
         <a href={href('/bio')} class:list={['lnk', {'is-active': active === 'bio'}]}>{name}</a>
         <nav class="nav" aria-label="Navigation principale">
-          <a href={href('/')} class:list={['lnk', {'is-active': active === 'work'}]}>Work</a>
-          <a href={href('/contact')} class:list={['lnk', {'is-active': active === 'contact'}]}>Contact</a>
+          <div class="nav__in">
+            <span class="nav__work">
+              <a href={href('/')} class:list={['lnk', {'is-active': active === 'work'}]}>Work</a>
+              {current && (
+                <span class="crumb" aria-current="page">
+                  <span class="crumb__sep" aria-hidden="true">/</span>
+                  <span class="crumb__title">{current}</span>
+                </span>
+              )}
+            </span>
+            <a href={href('/contact')} class:list={['lnk', {'is-active': active === 'contact'}]}>Contact</a>
+          </div>
         </nav>
       </header>
 
-      <main class="main">
+      <main class="main" transition:animate="fade">
         <slot />
       </main>
 
-      <footer class="footer wrap">
+      <footer class="footer wrap" transition:animate="fade">
         <span>{[settings.location, settings.coordinates].filter(Boolean).join(' — ')}</span>
         <span>© {year} {name}</span>
       </footer>
     </div>
   </body>
 </html>
+
+<script>
+  // En-tête fixe en haut de l'écran :
+  // - quand on descend, il reste encore quelques dizaines de pixels puis disparaît en fondu ;
+  // - dès qu'on remonte, où qu'on soit dans la page, il réapparaît en fondu.
+  const HIDE_AFTER = 48 // pixels de descente avant de disparaître
+  let lastY = window.scrollY
+  let down = 0
+  let ticking = false
+
+  const update = () => {
+    ticking = false
+    const header = document.querySelector<HTMLElement>('.header')
+    if (!header) return
+    const y = Math.max(window.scrollY, 0)
+    const dy = y - lastY
+    lastY = y
+    if (dy > 0) {
+      down += dy
+      if (down > HIDE_AFTER && y > header.offsetHeight) header.classList.add('is-hidden')
+    } else if (dy < 0) {
+      down = 0
+      header.classList.remove('is-hidden')
+    }
+  }
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true
+        requestAnimationFrame(update)
+      }
+    },
+    {passive: true},
+  )
+
+  // Menu de droite, quand on change de page : « / titre du film » se déplie (ou se replie)
+  // en douceur ; le rectangle blanc s'allonge vers la gauche et « Work » se déplace avec lui.
+  const EASE = 'cubic-bezier(0.45, 0, 0.15, 1)' // démarrage doux, arrivée douce
+  const DURATION = 550
+  let before: {crumbW: number; title: string; workBold: boolean; wasHidden: boolean} | undefined
+
+  let transitionDone: Promise<unknown> = Promise.resolve()
+  document.addEventListener('astro:before-swap', (e: any) => {
+    // fin du fondu entre les deux pages
+    transitionDone = e.viewTransition?.finished?.catch(() => {}) ?? Promise.resolve()
+    const crumb = document.querySelector<HTMLElement>('.nav .crumb')
+    const wasHidden = !!document.querySelector('.header.is-hidden')
+    before = wasHidden
+      ? // menu caché (on avait scrollé) : il revient avec « Work » seul et rejoue l'animation en entier
+        {crumbW: 0, title: '', workBold: true, wasHidden: true}
+      : {
+          crumbW: crumb ? crumb.getBoundingClientRect().width : 0,
+          title: crumb?.querySelector('.crumb__title')?.textContent || '',
+          workBold: !!document.querySelector('.nav__work > .lnk.is-active'),
+          wasHidden: false,
+        }
+  })
+
+  // Les animations sont préparées tout de suite (pas de saut visible) mais ne démarrent
+  // qu'une fois le changement de page terminé : sinon le navigateur, occupé à afficher
+  // la nouvelle page, saute des images et l'animation donne un à-coup.
+  let pending: Animation[] = []
+  const prepare = (a: Animation) => {
+    a.pause()
+    pending.push(a)
+    return a
+  }
+  document.addEventListener('astro:page-load', () => {
+    const list = pending
+    pending = []
+    if (!list.length) return
+    const start = () => requestAnimationFrame(() => requestAnimationFrame(() => list.forEach((a) => a.play())))
+    // on attend la fin du fondu entre les pages (au plus 400 ms), puis on lance le menu
+    Promise.race([transitionDone, new Promise((r) => setTimeout(r, 400))]).then(start)
+  })
+
+  document.addEventListener('astro:after-swap', () => {
+    const old = before
+    before = undefined
+    const work = document.querySelector<HTMLElement>('.nav__work > .lnk')
+    if (!old || !work || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    // le menu était caché : il réapparaît en fondu, puis l'animation se joue
+    if (old.wasHidden) {
+      const header = document.querySelector<HTMLElement>('.header')
+      if (header) {
+        prepare(header.animate([{opacity: 0}, {opacity: 1}], {duration: 300, easing: 'ease', fill: 'backwards'}))
+      }
+    }
+
+    // (le passage gras ↔ normal de « Work » est instantané, comme pour Contact)
+
+    const crumb = document.querySelector<HTMLElement>('.nav .crumb')
+    const unfold = (el: HTMLElement, from: number, to: number, fadeIn: boolean, fadeOut: boolean) => {
+      el.classList.add('is-moving')
+      const anim = el.animate(
+        [
+          {width: `${from}px`, opacity: fadeIn ? 0 : 1},
+          {width: `${to}px`, opacity: fadeOut ? 0 : 1},
+        ],
+        {duration: DURATION, easing: EASE, fill: 'backwards'},
+      )
+      return prepare(anim)
+    }
+
+    if (crumb) {
+      // vers un film : se déplie depuis rien, ou s'ajuste d'un titre à l'autre
+      const to = crumb.getBoundingClientRect().width
+      const anim = unfold(crumb, old.crumbW, to, old.crumbW === 0, false)
+      const done = () => crumb.classList.remove('is-moving')
+      anim.onfinish = done
+      anim.oncancel = done
+      if (old.crumbW > 0 && old.title !== crumb.textContent) {
+        const t = crumb.querySelector('.crumb__title')
+        if (t) prepare(t.animate([{opacity: 0}, {opacity: 1}], {duration: DURATION, easing: 'ease', fill: 'backwards'}))
+      }
+    } else if (old.crumbW > 0) {
+      // retour à l'accueil : l'ancien titre se replie puis disparaît
+      const ghost = document.createElement('span')
+      ghost.className = 'crumb is-moving'
+      ghost.setAttribute('aria-hidden', 'true')
+      ghost.innerHTML = '<span class="crumb__sep">/</span><span class="crumb__title"></span>'
+      ghost.querySelector('.crumb__title')!.textContent = old.title
+      work.parentElement!.appendChild(ghost)
+      const anim = unfold(ghost, old.crumbW, 0, false, true)
+      anim.onfinish = () => ghost.remove()
+      anim.oncancel = () => ghost.remove()
+    }
+  })
+
+  // après chaque changement de page : en-tête visible
+  document.addEventListener('astro:page-load', () => {
+    lastY = window.scrollY
+    down = 0
+    document.querySelector('.header')?.classList.remove('is-hidden')
+  })
+</script>

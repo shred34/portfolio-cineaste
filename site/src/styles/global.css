@@ -38,6 +38,9 @@
 }
 
 :root {
+  /* espace entre le texte du menu et le bord de son rectangle blanc */
+  --pill-x: 10px;
+  --pill-y: 5px;
   --black: #000;
   --white: #fff;
   --grey: #000; /* plus de gris : tout le texte est noir */
@@ -133,34 +136,180 @@ ul {
   font-style: italic;
 }
 
-/* ——— Liens : le curseur devient une main au survol, la page en cours est en gras ——— */
-.lnk {
+/* ——— Liens ———
+   Au survol, un trait très fin se dessine de gauche à droite sous le mot ;
+   quand on part, il se rétracte de la même façon, un peu plus vite.
+   La page en cours est en gras. */
+a,
+a *,
+button,
+button *,
+label[for] {
+  cursor: pointer;
+}
+
+.lnk,
+.ul {
   position: relative;
   display: inline-block;
+}
+
+/* zone de survol / clic agrandie autour de chaque lien texte
+   (marge invisible : la mise en page ne bouge pas) */
+.lnk {
+  --hx: var(--pill-x);
+  --hy: var(--pill-y);
+  padding: var(--hy) var(--hx);
+  margin: calc(var(--hy) * -1) calc(var(--hx) * -1);
+}
+
+.lnk::after,
+.ul::after {
+  content: '';
+  position: absolute;
+  left: var(--hx, 0px);
+  right: var(--hx, 0px);
+  bottom: calc(var(--hy, 0px) - 0.08em);
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
 }
 
 .lnk.is-active {
   font-weight: 550;
 }
 
-a,
-button {
-  cursor: pointer;
+@media (hover: hover) {
+  .lnk:not(.is-active):hover::after,
+  .next:hover .lnk::after {
+    transform: scaleX(1);
+    transition-duration: 0.55s;
+  }
+}
+
+/* pas de trait sous les titres des films (la vignette réagit déjà) */
+.card .lnk::after {
+  display: none;
+}
+
+/* petites flèches ↗ (projet suivant, voir le film) */
+.arrow {
+  display: inline-block;
 }
 
 
-/* ——— En-tête ——— */
+/* ——— En-tête ———
+   Fixe en haut de l'écran. Deux rectangles blancs aux coins arrondis, juste autour
+   du texte : un derrière « Julien Monges », un derrière « Work  Contact ».
+   Il disparaît en fondu quand on descend et revient en fondu dès qu'on remonte. */
 .header {
+  --h-top: clamp(22px, 3vw, 52px);
+  position: sticky;
+  top: 0;
+  z-index: 50;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding-top: clamp(22px, 3vw, 52px);
+  padding-top: var(--h-top);
+  /* le bord des rectangles blancs s'aligne sur la marge (comme les vignettes) */
+  padding-left: calc(var(--m) + var(--pill-x));
+  padding-right: calc(var(--m) + var(--pill-x));
   font-size: var(--fs-nav);
+  line-height: 1.3;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s ease, visibility 0s linear 0s;
+}
+
+/* rectangles blancs à coins arrondis : un derrière le nom, un derrière Work + Contact */
+.header > .lnk::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+.nav::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--pill-y) * -1) calc(var(--pill-x) * -1);
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+.header.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
 }
 
 .nav {
+  position: relative;
   display: flex;
+  justify-content: flex-end;
+}
+
+.nav__in {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
   gap: clamp(22px, 3vw, 52px);
+  white-space: nowrap;
+}
+
+.nav__work {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+/* « / MISOL-HA » : le film en cours, en gras */
+.crumb {
+  display: inline-flex;
+  align-items: baseline;
+  flex-shrink: 0;
+  gap: 0.4em;
+  cursor: default; /* simple texte : ni main, ni curseur texte */
+  user-select: none;
+}
+
+/* pendant qu'il se déplie / se replie : le titre reste entier, simplement masqué */
+.crumb.is-moving {
+  overflow: hidden;
+}
+
+.crumb.is-moving > * {
+  flex-shrink: 0;
+}
+
+.crumb.is-moving .crumb__title {
+  text-overflow: clip;
+}
+
+.crumb__sep {
+  margin-left: 0.4em; /* espace après « Work » (à l'intérieur, pour que le repli aille jusqu'à zéro) */
+}
+
+.crumb__title {
+  font-weight: 550;
+  max-width: 34vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .crumb__title {
+    max-width: 30vw;
+  }
 }
 
 /* ——— Pied de page ——— */
@@ -225,19 +374,29 @@ button {
   height: 100%;
   object-fit: cover;
   transform: scale(1);
+  will-change: transform; /* zoom fluide, calculé par la carte graphique */
   /* au départ du survol : retour doux au cadrage d'origine */
-  transition: transform 0.6s ease-out, filter 0.45s ease;
+  transition: transform 0.6s ease-out;
 }
 
-/* au survol : l'image se floute légèrement, se désature et s'assombrit,
-   pour que le texte blanc se lise bien */
+/* au survol : l'image se désature et s'assombrit, pour que le texte blanc se lise bien */
+.card__img::before,
 .card__img::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.3);
   opacity: 0;
   transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+
+.card__img::before {
+  background: #808080;
+  mix-blend-mode: saturation; /* désature l'image */
+}
+
+.card__img::after {
+  background: rgba(0, 0, 0, 0.32);
 }
 
 .card__info {
@@ -254,6 +413,7 @@ button {
   letter-spacing: 0.01em;
   opacity: 0;
   transition: opacity 0.45s ease;
+  pointer-events: none;
 }
 
 .card__cap {
@@ -271,10 +431,12 @@ button {
 
 @media (hover: hover) {
   .card:hover .card__img img {
-    filter: blur(2.5px) saturate(0.45);
     transform: scale(1.05);
-    /* zoom très lent tant que la souris reste dessus, voile qui arrive en douceur */
-    transition: transform 6s cubic-bezier(0.2, 0.6, 0.3, 1), filter 0.45s ease;
+    /* zoom très lent tant que la souris reste dessus */
+    transition: transform 6s cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+  .card:hover .card__img::before {
+    opacity: 0.55;
   }
   .card:hover .card__img::after,
   .card:hover .card__info {
@@ -347,6 +509,16 @@ button {
   z-index: 1;
   color: var(--white);
   font-size: clamp(14px, 0.99vw, 17px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.icon-play {
+  width: 0.55em;
+  height: 0.66em;
 }
 
 .player__dur {
@@ -456,6 +628,17 @@ button {
   font-size: clamp(20px, 1.77vw, 31px);
 }
 
+.next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.next__label {
+  font-size: var(--fs-small);
+}
+
 /* ——— Bio ——— */
 .bio {
   display: grid;
@@ -528,4 +711,26 @@ button {
 .contact .lnk {
   align-self: flex-start;
   overflow-wrap: anywhere;
+}
+
+/* ——— Thème bleu (essai) ———
+   Pour revenir au fond blanc : supprimer tout ce bloc. */
+:root {
+  --blue: #0022cc;
+  --grey: #fff;
+}
+
+html,
+body {
+  background: var(--blue);
+  color: #fff;
+}
+
+.footer {
+  color: #fff;
+}
+
+/* le header garde sa bande blanche, avec le texte en bleu */
+.header {
+  color: var(--blue);
 }

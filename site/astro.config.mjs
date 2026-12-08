@@ -9,4 +9,6 @@ export default defineConfig({
   base: process.env.BASE_PATH || '/',
   // cache la barre d'outils Astro qui apparaît en bas pendant le développement
   devToolbar: { enabled: false },
+  // les pages se préchargent dès qu'un lien est visible : le clic est instantané
+  prefetch: { prefetchAll: true, defaultStrategy: 'viewport' },
 });
