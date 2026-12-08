@@ -824,7 +824,8 @@ html.no-scroll .footer {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: clamp(10px, 1vw, 16px);
+  gap: 0; /* « Projet suivant » et « Autres projets » serrés l'un sous l'autre */
+  line-height: 1.15;
   margin-top: clamp(56px, 5.5vw, 96px);
   font-size: clamp(20px, 1.77vw, 31px);
 }
@@ -838,11 +839,6 @@ html.no-scroll .footer {
 
 .next__label {
   font-size: var(--fs-small);
-}
-
-/* « Tous les projets ↗ » : sous le projet suivant, flèche alignée */
-.next--all {
-  font-size: 0.7em;
 }
 
 /* ——— Bio ——— */
