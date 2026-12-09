@@ -215,18 +215,59 @@ const icon180 = iconUrl(settings.favicon, 180)
         if (t) prepare(t.animate([{opacity: 0}, {opacity: 1}], {duration: DURATION, easing: 'ease', fill: 'backwards'}))
       }
     } else if (old.crumbW > 0) {
-      // retour à l'accueil : l'ancien titre se replie puis disparaît
+      // Retour à l'accueil : l'ancien titre se replie puis disparaît.
+      // Le rectangle doit repartir EXACTEMENT de sa taille sur la page film et arriver
+      // EXACTEMENT à sa taille sur l'accueil, sans jamais grandir d'un coup,
+      // et « Julien Monges » passe en gras tout de suite :
+      // le gras est un peu plus large, alors on resserre imperceptiblement ses lettres
+      // (une fraction de pixel) pour qu'il occupe d'abord la même largeur qu'en normal,
+      // puis elles reprennent leur espacement pendant que le titre se replie.
+      const brand = work.parentElement!
+      brand.classList.add('is-folding')
+      const boldW = work.getBoundingClientRect().width
+      work.style.fontWeight = '400'
+      const normalW = work.getBoundingClientRect().width
+      work.style.fontWeight = ''
+      const letters = (work.textContent || '').trim().length || 1
+      const base = parseFloat(getComputedStyle(work).letterSpacing) || 0
+      const tight = base - Math.max(0, boldW - normalW) / letters
+      prepare(
+        work.animate([{letterSpacing: `${tight}px`}, {letterSpacing: `${base}px`}], {
+          duration: DURATION,
+          easing: EASE,
+          fill: 'backwards',
+        }),
+      )
+
       const ghost = document.createElement('span')
       ghost.className = 'crumb crumb--ghost is-moving'
       ghost.setAttribute('aria-hidden', 'true')
       ghost.innerHTML = '<span class="crumb__sep">/</span><span class="crumb__title"></span>'
       ghost.querySelector('.crumb__title')!.textContent = old.title
-      // il repart de sa largeur complète : le titre reste entier dans le rectangle,
-      // même si le nom vient de passer en gras (un peu plus large)
-      work.parentElement!.appendChild(ghost)
+      brand.appendChild(ghost)
+      // le film n'est plus la page en cours : il repasse tout de suite en normal
+      // (lettres très légèrement espacées pour garder sa largeur, donc rien ne bouge)
+      const title = ghost.querySelector<HTMLElement>('.crumb__title')!
+      const titleBoldW = title.getBoundingClientRect().width
+      title.style.fontWeight = '400'
+      const titleNormalW = title.getBoundingClientRect().width
+      const tLetters = (old.title || '').length || 1
+      const tBase = parseFloat(getComputedStyle(title).letterSpacing) || 0
+      const tWide = tBase + Math.max(0, titleBoldW - titleNormalW) / tLetters
+      prepare(
+        title.animate([{letterSpacing: `${tWide}px`}, {letterSpacing: `${tBase}px`}], {
+          duration: DURATION,
+          easing: EASE,
+          fill: 'backwards',
+        }),
+      )
       const anim = unfold(ghost, old.crumbW, 0, false, true)
-      anim.onfinish = () => ghost.remove()
-      anim.oncancel = () => ghost.remove()
+      const done = () => {
+        ghost.remove()
+        brand.classList.remove('is-folding')
+      }
+      anim.onfinish = done
+      anim.oncancel = done
     }
   })
 

@@ -281,8 +281,10 @@ label[for] {
   user-select: none;
 }
 
-/* sur une page de film, « / titre » suit directement le nom (pas de réserve de largeur) */
-.brand:has(.crumb:not(.crumb--ghost)) .lnk[data-text]::before {
+/* sur une page de film (et pendant le repli du titre au retour), « / titre » suit
+   directement le nom : pas de réserve de largeur */
+.brand:has(.crumb:not(.crumb--ghost)) .lnk[data-text]::before,
+.brand.is-folding .lnk[data-text]::before {
   display: none;
 }
 
